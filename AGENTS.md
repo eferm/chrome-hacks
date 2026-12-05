@@ -15,16 +15,16 @@ A single Manifest V3 extension, loaded unpacked in Brave/Chrome, that houses eve
 
 ### allow-interactions
 
-- Clicking the toolbar icon toggles the current tab's site. The change applies to the open page in place, with no reload. Every tab on an allowed site shows a green `ON` badge, and the icon tooltip names the site and what a click does.
-- Each allowed site is a dynamically registered content script whose id is the hostname. The registry (`chrome.scripting.getRegisteredContentScripts`) is the only state.
-- `content.js` runs at `document_start` on allowed sites and is injected into the open page when its site is allowed. Its capture-phase `window` listeners stop propagation of `copy`, `selectstart`, and `contextmenu` while the `data-allow-interactions` marker is set, so page handlers never cancel them. `cut` and `paste` are left alone because editors depend on them.
-- Stopping removes the marker from every frame, which disables both the listeners and `content.css` in place. Re-allowing the same page adds a second set of listeners, which the first set shadows.
-- The background inserts `content.css` as a `USER`-origin stylesheet, which outranks every page rule including inline and more specific `!important` ones. Its selector is scoped to the marker, because Chromium resolves the injection target to a frame, and a late injection can land on whatever page that frame has navigated to.
+- Clicking the toolbar icon toggles the current tab's site. The change applies in place, with no reload, to every open document on that hostname, including iframes in other sites' tabs. Every tab on an allowed site shows a green `ON` badge, and the icon tooltip names the site and what a click does.
+- Each allowed site is a dynamically registered content script (`content.js`) whose id is the hostname. The registry (`chrome.scripting.getRegisteredContentScripts`) is the only state.
+- The `data-allow-interactions` marker on `<html>` is what activates the feature in a document. `content.js` sets it on page load; a toggle sets or clears it in open documents whose `location.hostname` is the toggled host, so frames on other hosts keep their own state.
+- `listeners.js` runs statically in every frame at `document_start`, before any page script, so its capture-phase `window` listeners precede every page handler. While the marker is set they stop propagation of `copy`, `selectstart`, and `contextmenu`, so page handlers never cancel them. `cut` and `paste` are left alone because editors depend on them.
+- The background inserts `content.css` as a `USER`-origin stylesheet, which outranks every page rule including inline and more specific `!important` ones. Its selector is scoped to the marker, so it is inert in unmarked documents; this lets a toggle insert it into every frame, and keeps a late injection harmless when it lands on whatever page a frame has navigated to.
 - Chrome clears tab-specific badges on navigation, so `tabs.onUpdated` reapplies each tab's badge.
 
 ## Invariants
 
-- All content scripts on a page share one top-level scope per extension. A script must not reuse a top-level name from another script; a collision makes the later script fail with `Identifier '…' has already been declared`. `content.js` declares no top-level names because it can be injected into the same page more than once.
+- All content scripts on a page share one top-level scope per extension. A script must not reuse a top-level name from another script; a collision makes the later script fail with `Identifier '…' has already been declared`. `listeners.js` runs on every page, so its names would collide with any site's `fix.js`; it declares none.
 - No `web_accessible_resources`. Without them, pages cannot probe for the extension by ID; its only observable traces are its effects on sites where it runs.
 - The toolbar click acts only on `http(s)` tabs; other tabs (blank, `file://`, `chrome://`) are ignored.
 

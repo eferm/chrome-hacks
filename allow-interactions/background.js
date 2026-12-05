@@ -33,19 +33,36 @@ const showBadgesForHost = async (host) => {
   tabs.forEach(showBadge);
 };
 
-// The open page changes in place: allowing injects content.js into every frame, and stopping removes
-// the marker that content.js's listeners and content.css both depend on.
+// Runs in every frame of an open tab and sets or clears the marker only in documents on the toggled
+// host, matching where the registered content.js runs.
+const setMarker = (host, allowed) => {
+  const isOnHost = location.hostname === host;
+  if (isOnHost) {
+    document.documentElement.toggleAttribute('data-allow-interactions', allowed);
+  }
+};
+
+// Open documents change in place: listeners.js and content.css follow the marker. The stylesheet is
+// inserted into every frame because its rule is inert in documents without the marker. Each tab
+// settles independently, since tabs such as the Web Store or error pages reject script injection.
+const applyToOpenTabs = async (host, allowed) => {
+  const tabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] });
+  await Promise.allSettled(
+    tabs.map(async (tab) => {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: setMarker, args: [host, allowed] });
+      await chrome.scripting.insertCSS({ target: { tabId: tab.id, allFrames: true }, files: ['allow-interactions/content.css'], origin: 'USER' });
+    }),
+  );
+};
+
 const toggles = {
-  allow: async (host, tab) => {
+  allow: async (host) => {
     await chrome.scripting.registerContentScripts([scriptFor(host)]);
-    await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['allow-interactions/content.js'] });
+    await applyToOpenTabs(host, true);
   },
-  stop: async (host, tab) => {
+  stop: async (host) => {
     await chrome.scripting.unregisterContentScripts({ ids: [host] });
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id, allFrames: true },
-      func: () => document.documentElement.removeAttribute('data-allow-interactions'),
-    });
+    await applyToOpenTabs(host, false);
   },
 };
 
@@ -53,7 +70,7 @@ chrome.action.onClicked.addListener(async (tab) => {
   const host = hostOf(tab);
   const isWebPage = host !== null;
   if (isWebPage) {
-    await toggles[(await isAllowed(host)) ? 'stop' : 'allow'](host, tab);
+    await toggles[(await isAllowed(host)) ? 'stop' : 'allow'](host);
     await showBadgesForHost(host);
   }
 });
