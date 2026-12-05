@@ -11,13 +11,13 @@ site-overrides/                    per-site CSS and JS fixes
   background.js                    toolbar click: turns all site overrides on/off
   toggle.js                        applies the on/off state inside each page
   sites/<hostname>/                styles.css and/or fix.js for one site
-allow-copy/                        re-enables text selection and copying, opt-in per site
+allow-interactions/                re-enables selection, copying, and right-click, opt-in per site
 ```
 
 ## Using it
 
 - **Site overrides:** click the toolbar icon to turn all site overrides on/off. An "OFF" badge shows when disabled.
-- **Allow copy:** on a site that blocks copying (e.g. Synology DSM menus), right-click the toolbar icon → **Allow copy on this site**. The page reloads with selection and copying unblocked. The setting is remembered per hostname; uncheck to disable.
+- **Allow interactions:** on a site that blocks selecting, copying, or right-clicking (e.g. Synology DSM), right-click the toolbar icon → **Allow interactions on this site**. The page reloads with those re-enabled, and the site is remembered. **Stop allowing interactions on this site** undoes it.
 
 ## Adding a new site
 

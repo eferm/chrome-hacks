@@ -1,16 +1,17 @@
-function updateBadge(enabled) {
-  chrome.action.setBadgeText({ text: enabled ? '' : 'OFF' });
-  chrome.action.setBadgeBackgroundColor({ color: '#888888' });
-}
+// The saved `enabled` flag is the single source of truth: a click flips it, and the badge follows it.
 
-chrome.action.onClicked.addListener(async () => {
-  const { enabled = true } = await chrome.storage.local.get('enabled');
-  const newState = !enabled;
-  chrome.storage.local.set({ enabled: newState });
-  updateBadge(newState);
+const isEnabled = async () => (await chrome.storage.local.get({ enabled: true })).enabled;
+
+const showBadge = (enabled) => chrome.action.setBadgeText({ text: enabled ? '' : 'OFF' });
+
+chrome.action.onClicked.addListener(async () => chrome.storage.local.set({ enabled: !(await isEnabled()) }));
+
+chrome.storage.onChanged.addListener((changes) => {
+  const isToggle = 'enabled' in changes;
+  if (isToggle) {
+    showBadge(changes.enabled.newValue);
+  }
 });
 
-(async () => {
-  const { enabled = true } = await chrome.storage.local.get('enabled');
-  updateBadge(enabled);
-})();
+chrome.action.setBadgeBackgroundColor({ color: '#888888' });
+isEnabled().then(showBadge);

@@ -1,13 +1,12 @@
-function applyState(enabled) {
-  document.documentElement.classList.toggle('chrome-hacks-off', !enabled);
-}
+// Site CSS is scoped to html:not(.chrome-hacks-off), so this class switches all overrides off.
 
-chrome.storage.local.get('enabled', ({ enabled = true }) => {
-  if (!enabled) applyState(false);
-});
+const apply = (enabled) => document.documentElement.classList.toggle('chrome-hacks-off', !enabled);
+
+chrome.storage.local.get({ enabled: true }).then(({ enabled }) => apply(enabled));
 
 chrome.storage.onChanged.addListener((changes) => {
-  if ('enabled' in changes) {
-    applyState(changes.enabled.newValue);
+  const isToggle = 'enabled' in changes;
+  if (isToggle) {
+    apply(changes.enabled.newValue);
   }
 });

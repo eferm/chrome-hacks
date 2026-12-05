@@ -1,2 +1,2 @@
 import './site-overrides/background.js';
-import './allow-copy/background.js';
+import './allow-interactions/background.js';
