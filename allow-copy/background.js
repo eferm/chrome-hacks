@@ -6,6 +6,9 @@ const MENU_ID = 'allow-copy';
 
 const hostOf = (tab) => new URL(tab.url).hostname;
 
+// Browser-internal pages (chrome://, new tab) expose no URL to the extension and take no content scripts.
+const isWebPage = (tab) => /^https?:/.test(tab.url ?? '');
+
 const isEnabled = async (host) =>
   (await chrome.scripting.getRegisteredContentScripts({ ids: [host] })).length > 0;
 
@@ -23,15 +26,25 @@ const register = (host) =>
 
 const unregister = (host) => chrome.scripting.unregisterContentScripts({ ids: [host] });
 
-const toggles = { true: unregister, false: register };
+const toggle = async (host) => {
+  if (await isEnabled(host)) {
+    await unregister(host);
+  } else {
+    await register(host);
+  }
+};
 
-// Browser-internal pages (chrome://, new tab) expose no URL to the extension and take no content scripts.
-const isWebPage = (tab) => /^https?:/.test(tab.url ?? '');
+// The menu item is disabled on browser-internal pages, so a click always comes from a web page.
+const menuState = async (tab) => {
+  if (!isWebPage(tab)) {
+    return { enabled: false, checked: false };
+  }
+  return { enabled: true, checked: await isEnabled(hostOf(tab)) };
+};
 
-const syncMenu = async (tab) =>
-  chrome.contextMenus.update(MENU_ID, { checked: await isEnabled(hostOf(tab)) });
+const syncMenu = async (tab) => chrome.contextMenus.update(MENU_ID, await menuState(tab));
 
-const syncMenuForWebPage = (tab) => isWebPage(tab) && syncMenu(tab);
+const activeTabIn = async (windowId) => (await chrome.tabs.query({ active: true, windowId }))[0];
 
 chrome.runtime.onInstalled.addListener(() =>
   chrome.contextMenus.create({
@@ -44,10 +57,25 @@ chrome.runtime.onInstalled.addListener(() =>
 
 // Toggling reloads the tab so the content script is applied or removed from a fresh page.
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  const host = hostOf(tab);
-  await toggles[await isEnabled(host)](host);
+  await toggle(hostOf(tab));
   chrome.tabs.reload(tab.id);
 });
 
-chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => tab.active && syncMenuForWebPage(tab));
-chrome.tabs.onActivated.addListener(async ({ tabId }) => syncMenuForWebPage(await chrome.tabs.get(tabId)));
+// The menu is shared across tabs and windows, so it is re-synced whenever the focused page changes.
+chrome.tabs.onActivated.addListener(async ({ tabId }) => {
+  await syncMenu(await chrome.tabs.get(tabId));
+});
+
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  const isFocusedPageLoaded = tab.active && changeInfo.status === 'complete';
+  if (isFocusedPageLoaded) {
+    await syncMenu(tab);
+  }
+});
+
+chrome.windows.onFocusChanged.addListener(async (windowId) => {
+  const isBrowserWindow = windowId !== chrome.windows.WINDOW_ID_NONE;
+  if (isBrowserWindow) {
+    await syncMenu(await activeTabIn(windowId));
+  }
+});
