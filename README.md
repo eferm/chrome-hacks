@@ -33,6 +33,7 @@ allow-interactions/                re-enables selection, copying, and right-clic
    }
    ```
    Include `"site-overrides/sites/<hostname>/fix.js"` in the `js` array if the site needs JS fixes.
+   All content scripts on a page share one top-level scope, so a `fix.js` must not reuse a top-level name from `toggle.js` or another script.
 4. Reload the extension in `brave://extensions`
 
 ## Adding a new feature

@@ -16,7 +16,7 @@
     {
       "matches": ["*://news.ycombinator.com/*"],
       "css": ["site-overrides/sites/news.ycombinator.com/styles.css"],
-      "js": ["site-overrides/toggle.js"],
+      "js": ["site-overrides/toggle.js", "site-overrides/sites/news.ycombinator.com/fix.js"],
       "run_at": "document_start"
     }
   ]
