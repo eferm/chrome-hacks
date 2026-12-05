@@ -1,0 +1,5 @@
+html[data-allow-interactions],
+html[data-allow-interactions] * {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
