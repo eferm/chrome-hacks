@@ -1,15 +1,6 @@
-// Allowed sites are saved as `allow-interactions:<hostname>` keys. The registered content scripts are
-// derived from those keys, one per host, so the content script runs at document_start only on allowed
-// sites with no lookup of its own. Both menu items are idempotent, so the menu carries no state.
-
-const PREFIX = 'allow-interactions:';
-
-const keyFor = (tab) => PREFIX + new URL(tab.url).hostname;
-
-const actions = {
-  'allow-interactions': (tab) => chrome.storage.local.set({ [keyFor(tab)]: true }),
-  'stop-allow-interactions': (tab) => chrome.storage.local.remove(keyFor(tab)),
-};
+// Each allowed site is a registered content script whose id is the hostname. Chrome persists
+// registered scripts across browser restarts, so the registry is the only state. Each menu click
+// registers or unregisters just that one host, and both actions are idempotent.
 
 const scriptFor = (host) => ({
   id: host,
@@ -19,42 +10,43 @@ const scriptFor = (host) => ({
   allFrames: true,
 });
 
-const allowedHosts = async () =>
-  Object.keys(await chrome.storage.local.get())
-    .filter((key) => key.startsWith(PREFIX))
-    .map((key) => key.slice(PREFIX.length));
+const isRegistered = async (host) =>
+  (await chrome.scripting.getRegisteredContentScripts({ ids: [host] })).length > 0;
 
-// Replaces the whole set of registered scripts with the one derived from storage.
-const syncContentScripts = async () => {
-  await chrome.scripting.unregisterContentScripts();
-  await chrome.scripting.registerContentScripts((await allowedHosts()).map(scriptFor));
+const actions = {
+  'allow-interactions': async (host) => {
+    if (!(await isRegistered(host))) {
+      await chrome.scripting.registerContentScripts([scriptFor(host)]);
+    }
+  },
+  'stop-allow-interactions': async (host) => {
+    if (await isRegistered(host)) {
+      await chrome.scripting.unregisterContentScripts({ ids: [host] });
+    }
+  },
 };
 
-chrome.runtime.onInstalled.addListener(async () => {
-  chrome.contextMenus.create({
-    id: 'allow-interactions',
-    title: 'Allow interactions on this site',
-    contexts: ['action'],
-  });
-  chrome.contextMenus.create({
-    id: 'stop-allow-interactions',
-    title: 'Stop allowing interactions on this site',
-    contexts: ['action'],
-  });
-  await syncContentScripts();
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({ id: 'allow-interactions', title: 'Allow interactions on this site', contexts: ['action'] });
+  chrome.contextMenus.create({ id: 'stop-allow-interactions', title: 'Stop allowing interactions on this site', contexts: ['action'] });
 });
 
+// Only http(s) pages have a hostname to register; other pages (file://, chrome://) are ignored.
 // Reloading applies or removes the overrides on a fresh page.
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  await actions[info.menuItemId](tab);
-  await syncContentScripts();
-  chrome.tabs.reload(tab.id);
+  const url = new URL(tab.url);
+  const isWebPage = ['http:', 'https:'].includes(url.protocol);
+  if (isWebPage) {
+    await actions[info.menuItemId](url.hostname);
+    chrome.tabs.reload(tab.id);
+  }
 });
 
 // A user-origin stylesheet outranks every page style, including more specific and inline !important rules.
+// Targeting the document id keeps the stylesheet on the page that asked, even if its frame has since navigated.
 chrome.runtime.onMessage.addListener((message, sender) => {
   chrome.scripting.insertCSS({
-    target: { tabId: sender.tab.id, frameIds: [sender.frameId] },
+    target: { tabId: sender.tab.id, documentIds: [sender.documentId] },
     files: ['allow-interactions/content.css'],
     origin: 'USER',
   });
