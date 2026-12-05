@@ -1,5 +1,5 @@
 /* Constrain page wrapper */
-html:not(.chrome-hacks-off) body > center {
+body > center {
   display: block !important;
   max-width: 65ch !important;
   margin: 0 auto !important;
@@ -7,43 +7,43 @@ html:not(.chrome-hacks-off) body > center {
 }
 
 /* Override HN's min-width that prevents shrinking */
-html:not(.chrome-hacks-off) #hnmain {
+#hnmain {
   min-width: 0 !important;
   width: 100% !important;
 }
 
 /* Force all nested tables to fit within container */
-html:not(.chrome-hacks-off) #hnmain table {
+#hnmain table {
   width: 100% !important;
   min-width: 0 !important;
 }
 
 /* Force vote/title columns to shrink-wrap. (td.ind sizing is owned by fix.js.) */
-html:not(.chrome-hacks-off) .fatitem td.title:first-child,
-html:not(.chrome-hacks-off) .fatitem td.votelinks,
-html:not(.chrome-hacks-off) .comment-tree td.votelinks {
+.fatitem td.title:first-child,
+.fatitem td.votelinks,
+.comment-tree td.votelinks {
   width: 1% !important;
   white-space: nowrap !important;
 }
 
 /* Right padding on content cells */
-html:not(.chrome-hacks-off) .fatitem td:last-child,
-html:not(.chrome-hacks-off) .comment-tree td.default {
+.fatitem td:last-child,
+.comment-tree td.default {
   padding-right: 22px !important;
 }
 
 /* Word wrap in all cells */
-html:not(.chrome-hacks-off) #hnmain td {
+#hnmain td {
   overflow-wrap: break-word !important;
 }
 
 /* Constrain textarea (has cols="80" = ~640px intrinsic width) */
-html:not(.chrome-hacks-off) #hnmain textarea {
+#hnmain textarea {
   width: 100% !important;
   box-sizing: border-box !important;
 }
 
-html:not(.chrome-hacks-off) #hnmain input[type='text'] {
+#hnmain input[type='text'] {
   max-width: 100% !important;
   box-sizing: border-box !important;
 }
