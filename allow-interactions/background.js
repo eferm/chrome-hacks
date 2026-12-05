@@ -31,19 +31,19 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({ id: 'stop-allow-interactions', title: 'Stop allowing interactions on this site', contexts: ['action'] });
 });
 
-// Only http(s) pages have a hostname to register; other pages (file://, chrome://) are ignored.
-// Reloading applies or removes the overrides on a fresh page.
+// Only http(s) pages have a hostname to register; other pages (file://, chrome://, tabs whose URL
+// Chrome withholds) are ignored. Reloading applies or removes the overrides on a fresh page.
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  const url = new URL(tab.url);
-  const isWebPage = ['http:', 'https:'].includes(url.protocol);
+  const isWebPage = /^https?:\/\//.test(tab.url ?? '');
   if (isWebPage) {
-    await actions[info.menuItemId](url.hostname);
+    await actions[info.menuItemId](new URL(tab.url).hostname);
     chrome.tabs.reload(tab.id);
   }
 });
 
 // A user-origin stylesheet outranks every page style, including more specific and inline !important rules.
-// Targeting the document id keeps the stylesheet on the page that asked, even if its frame has since navigated.
+// Its rule only matches documents marked by content.js, so an injection that lands after the frame has
+// navigated to another page has no effect there.
 chrome.runtime.onMessage.addListener((message, sender) => {
   chrome.scripting.insertCSS({
     target: { tabId: sender.tab.id, documentIds: [sender.documentId] },

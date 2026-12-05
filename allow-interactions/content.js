@@ -7,4 +7,6 @@
 );
 
 // The background inserts content.css as a user stylesheet, which a content script cannot do itself.
+// Its rule is scoped to this marker, so it only takes effect on pages this script ran on.
+document.documentElement.setAttribute('data-allow-interactions', '');
 chrome.runtime.sendMessage('insert-css');
