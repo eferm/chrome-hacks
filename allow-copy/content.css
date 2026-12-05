@@ -1,0 +1,5 @@
+/* !important in a stylesheet outranks the inline user-select: none that UI frameworks set on elements. */
+* {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
