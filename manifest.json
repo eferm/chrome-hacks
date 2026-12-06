@@ -3,10 +3,10 @@
   "name": "Chrome Hacks",
   "description": "Personal per-site CSS overrides, JS fixes, and browsing tweaks",
   "version": "1.0",
-  "permissions": ["storage", "contextMenus", "scripting"],
+  "permissions": ["scripting"],
   "host_permissions": ["<all_urls>"],
   "action": {
-    "default_title": "Chrome Hacks (click to toggle site overrides; right-click to allow interactions)"
+    "default_title": "Chrome Hacks"
   },
   "background": {
     "service_worker": "background.js",
@@ -14,9 +14,15 @@
   },
   "content_scripts": [
     {
+      "matches": ["<all_urls>"],
+      "js": ["allow-interactions/listeners.js"],
+      "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
       "matches": ["*://news.ycombinator.com/*"],
       "css": ["site-overrides/sites/news.ycombinator.com/styles.css"],
-      "js": ["site-overrides/toggle.js", "site-overrides/sites/news.ycombinator.com/fix.js"],
+      "js": ["site-overrides/sites/news.ycombinator.com/fix.js"],
       "run_at": "document_start"
     }
   ]
