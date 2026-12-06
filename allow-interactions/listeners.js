@@ -14,3 +14,12 @@
     true,
   ),
 );
+
+// A page restored from the back-forward cache keeps the marker it had when it was left, so it asks the
+// background to resync the marker with the current registry.
+window.addEventListener('pageshow', (event) => {
+  const isRestored = event.persisted;
+  if (isRestored) {
+    chrome.runtime.sendMessage('sync');
+  }
+});
